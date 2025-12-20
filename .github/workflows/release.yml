@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    outputs:
+      upload_url: ${{ steps.create_release.outputs.upload_url }}
+      version: ${{ steps.get_version.outputs.version }}
+    steps:
+      - name: Get version from tag
+        id: get_version
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Release ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: create-release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            binary_name: popup-mcp
+          - platform: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            binary_name: popup-mcp
+          - platform: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary_name: popup-mcp.exe
+          - platform: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            binary_name: popup-mcp
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Tauri binary
+        run: pnpm tauri build --no-bundle --target ${{ matrix.target }}
+
+      - name: Locate binary (Unix)
+        if: matrix.os != 'windows-latest'
+        id: locate_binary_unix
+        run: |
+          BINARY_PATH="src-tauri/target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
+          echo "binary_path=$BINARY_PATH" >> $GITHUB_OUTPUT
+          ls -lh "$BINARY_PATH"
+
+      - name: Package binary (Unix tar.gz)
+        if: matrix.os != 'windows-latest'
+        id: package_unix
+        run: |
+          BINARY_PATH="${{ steps.locate_binary_unix.outputs.binary_path }}"
+          chmod +x "$BINARY_PATH"
+          ARCHIVE="popup-mcp-v${{ needs.create-release.outputs.version }}-${{ matrix.platform }}.tar.gz"
+          tar -czf "$ARCHIVE" -C "$(dirname "$BINARY_PATH")" "$(basename "$BINARY_PATH")"
+          echo "archive_path=$ARCHIVE" >> $GITHUB_OUTPUT
+          ls -lh "$ARCHIVE"
+
+      - name: Locate binary (Windows)
+        if: matrix.os == 'windows-latest'
+        id: locate_binary_windows
+        shell: bash
+        run: |
+          BINARY_PATH="src-tauri/target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
+          echo "binary_path=$BINARY_PATH" >> $GITHUB_OUTPUT
+          ls -lh "$BINARY_PATH"
+
+      - name: Package binary (Windows zip)
+        if: matrix.os == 'windows-latest'
+        id: package_windows
+        shell: pwsh
+        run: |
+          $BinaryPath = "${{ steps.locate_binary_windows.outputs.binary_path }}"
+          $BinaryDir = Split-Path -Parent $BinaryPath
+          $BinaryName = Split-Path -Leaf $BinaryPath
+          $ArchiveName = "popup-mcp-v${{ needs.create-release.outputs.version }}-${{ matrix.platform }}.zip"
+          $ArchivePath = Join-Path $env:GITHUB_WORKSPACE $ArchiveName
+
+          Push-Location $BinaryDir
+          Compress-Archive -Path $BinaryName -DestinationPath $ArchivePath -Force
+          Pop-Location
+
+          "archive_path=$ArchivePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Get-Item $ArchivePath | Format-List Name,Length
+
+      - name: Upload Release Asset
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: src-tauri/target/${{ matrix.target }}/release/${{ matrix.binary_name }}
+          asset_name: popup-mcp-v${{ needs.create-release.outputs.version }}-${{ matrix.platform }}${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          asset_content_type: application/octet-stream
+
+      - name: Upload Release Asset (Archive)
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: ${{ matrix.os == 'windows-latest' && steps.package_windows.outputs.archive_path || steps.package_unix.outputs.archive_path }}
+          asset_name: ${{ matrix.os == 'windows-latest' && format('popup-mcp-v{0}-{1}.zip', needs.create-release.outputs.version, matrix.platform) || format('popup-mcp-v{0}-{1}.tar.gz', needs.create-release.outputs.version, matrix.platform) }}
+          asset_content_type: application/octet-stream

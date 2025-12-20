@@ -1,0 +1,43 @@
+{
+  "name": "@diananami/popup-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "version:sync": "node scripts/sync-version.js",
+    "version": "npm run version:sync && git add src-tauri/tauri.conf.json src-tauri/Cargo.toml"
+  },
+  "keywords": [
+    "mcp",
+    "tauri",
+    "popup",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chietears/popup-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Chietears/popup-mcp/issues"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "vue-i18n": "^11.1.12",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^24.10.1",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.2",
+    "vue-tsc": "^3.1.3"
+  }
+}

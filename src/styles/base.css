@@ -1,0 +1,211 @@
+/* 全局基础主题与布局样式 */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* macOS 系统蓝色主题 */
+  --gradient-primary: linear-gradient(135deg, #007AFF 0%, #0A84FF 100%);
+  --gradient-accent: linear-gradient(135deg, #0A84FF 0%, #5E5CE6 100%);
+  --gradient-warning: linear-gradient(135deg, #FF9500 0%, #FF3B30 100%);
+  --gradient-success: linear-gradient(135deg, #34C759 0%, #30D158 100%);
+
+  /* macOS 毛玻璃材质 */
+  --glass-bg: rgba(44, 44, 46, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  /* macOS 中性深色背景 */
+  --bg-primary: rgba(28, 28, 30, 0.98);
+  --bg-secondary: rgba(44, 44, 46, 0.95);
+  --bg-tertiary: rgba(58, 58, 60, 0.92);
+
+  /* macOS 文字颜色系统 */
+  --text-primary: #F5F5F7;
+  --text-secondary: #AEAEB2;
+  --text-tertiary: #8E8E93;
+
+  /* macOS 系统颜色 */
+  --system-blue: #007AFF;
+  --system-blue-hover: #0A84FF;
+  --system-gray: #8E8E93;
+  --system-gray-light: #AEAEB2;
+
+  color: var(--text-primary);
+  /* 让根节点背景透明，实际底色由 .container 控制，以便利用窗口透明效果 */
+  background-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.container {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  position: relative;
+  overflow: visible;
+}
+
+/* macOS风格：移除背景装饰光球，使用纯净背景 */
+
+/* 顶部栏 / 标题与空闲态布局 - macOS风格 */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-bottom: 0.5px solid var(--glass-border);
+  position: relative;
+  z-index: 10;
+  /* 无边框窗口下，作为窗口拖动区域 */
+  -webkit-app-region: drag;
+}
+
+.tool-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+
+.tool-icon {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.separator {
+  color: var(--text-tertiary);
+}
+
+.queue-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-image: var(--gradient-primary);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 32px 24px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.3rem;
+}
+
+.title-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: contain;
+}
+
+.idle {
+  position: relative;
+  z-index: 1;
+  margin: 40px 24px;
+  padding: 24px 28px;
+  max-width: 560px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.3),
+    0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.idle p {
+  margin: 0 0 6px;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+/* 全局滚动条样式 - macOS风格 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 142, 147, 0.6) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(142, 142, 147, 0.5);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 142, 147, 0.7);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: rgba(142, 142, 147, 0.9);
+  background-clip: padding-box;
+}
+
